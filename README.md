@@ -16,7 +16,7 @@ This is an unofficial community tool. It is not made or endorsed by the Lotus te
 
 You need Windows, Chrome and [Node.js](https://nodejs.org/) 20 or newer.
 
-1. Download this project and unzip it into a folder you will keep.
+1. On the GitHub page, click **Code**, then **Download ZIP**, and unzip it into a folder you will keep.
 2. Double-click **Install.cmd**. The monitor opens and adds a desktop icon. It also starts when you sign in to Windows.
 3. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `chrome-extension` folder.
 4. Reload the wallet page and press **Start mining**. The monitor connects within a minute.
@@ -39,3 +39,7 @@ You need Windows, Chrome and [Node.js](https://nodejs.org/) 20 or newer.
 - Pool blocks show a worker number, not a name. Numbers can change or be reused.
 - It follows one miner at a time, the one in the Chrome with the extension.
 - Pending pay and pool luck are estimates.
+
+## License
+
+The code is open source under the [MIT License](LICENSE). The Lotus name and logo belong to the Lotus project and are not covered by it.
