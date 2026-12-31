@@ -4,6 +4,12 @@ A small Windows dashboard for people who mine Lotus (XPI) with the [Vase wallet]
 
 This is an unofficial community tool. It is not made or endorsed by the Lotus team.
 
+## Testers wanted 🪷
+
+Hey Lotusians! This monitor is free, open source and still new, so I am looking for a few people to try it. If something breaks or is confusing, please [open an issue](https://github.com/hiecho211/lotus-monitor/issues) and say what you did and what you saw.
+
+Issues are public, so hide your payout addresses in screenshots. Never post `data.json`, `telegram.json`, your recovery phrase or a password.
+
 ## What it shows
 
 - Whether you are mining, your speed and your part of the pool
