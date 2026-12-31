@@ -22,7 +22,7 @@ You need Windows, Chrome and [Node.js](https://nodejs.org/) 20 or newer.
 4. Reload the wallet page and press **Start mining**. The monitor connects within a minute.
 5. For alerts on your phone, open **2 - Connect Telegram** and follow the steps.
 
-`Guide.html` explains everything in more detail. To remove the monitor, run **Uninstall.cmd**, remove the extension in Chrome and delete the folder.
+**[Read the full guide](GUIDE.md)** for more detail and help with problems. To remove the monitor, run **Uninstall.cmd**, remove the extension in Chrome and delete the folder.
 
 ## Privacy and safety
 
