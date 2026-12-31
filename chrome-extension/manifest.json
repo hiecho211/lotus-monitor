@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Lotus monitor auto-connect",
+  "version": "1.0",
+  "description": "Tells the Lotus mining monitor on this computer the name of your current mining worker.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0AzF6ZMLInDjL6XrLx6nZ1a8RKClNV6mVjIpL++10ULBMYrfkR7gChR4OG7xruF7flE4uNr4+P/QaMGLc4RRUzLs2ZCeGBL7CiVcQKfNYbF2t60gIMo/0IZU5K29hoIK9jcYGwiTnr7UeIk0PgbCLqhzbVJag5yzRvfZBCZ4yjrmUOUE3lgojL7oGLQ55+EcROKlYdb73II1EZG+pVFXzCBo8Yv3N9kyWv7J1HJq9CJ0vpZpWUwY/zG3bjlZtPun4ZEgEAW/JiaabJycWTy/DjX9eIDxfl5EiGq6R7u4NeX8cvgN3V4b2mbf40G1INassYCmikwSeh0W2d2ipLuVzQIDAQAB",
+  "icons": {
+    "192": "logo.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "webRequest",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://mainnet.lotus.net/pool/*",
+    "https://wallet.lotus.net/*",
+    "http://localhost:4599/*"
+  ]
+}

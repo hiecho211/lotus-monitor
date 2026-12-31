@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotus mining monitor</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #071126;
+    --surface: #0c1a33;
+    --raised: #13264a;
+    --line: #1e3763;
+    --text: #eef4ff;
+    --muted: #9db2d6;
+    --blue: #338ced;
+    --blue-soft: #84b9f3;
+    --gold: #d28e05;
+    --other: #2a4270;
+    --bad: #ff8f8f;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  a { color: var(--blue-soft); }
+  :focus-visible { outline: 2px solid var(--blue-soft); outline-offset: 2px; }
+  .wrap { max-width: 2400px; margin: 0 auto; padding: 0 clamp(16px, 1.6vw, 32px) 32px; }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 18px 0; flex-wrap: wrap; }
+  header img { width: 44px; height: 44px; }
+  h1 { font-size: 19px; font-weight: 650; margin: 0; }
+  .live { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+
+  button, .button { font: inherit; font-weight: 600; font-size: 14px; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  .button { text-decoration: none; }
+  #refresh { min-width: 118px; }
+  .turn { display: inline-block; }
+  [aria-busy=true] .turn { animation: turn .8s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { [aria-busy=true] .turn { animation: none; } }
+  button:hover, .button:hover { background: #1a325f; }
+  button.primary { background: #1b64be; border-color: #1b64be; }
+  button.primary:hover { background: #2370cd; }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  h2 { font-size: 15px; font-weight: 650; margin: 0 0 4px; }
+  .note { color: var(--muted); font-size: 13px; margin: 0; }
+
+  .hero { background: linear-gradient(120deg, #123a7a, #0d2450 70%); padding: 28px; }
+  .hero .answer { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; font-weight: 700; margin: 0 0 8px; text-wrap: balance; }
+  .hero p { margin: 0; max-width: 68ch; color: #cfdefa; }
+  .hero.win { border: 2px solid var(--gold); }
+
+  .celebrate { background: #7a5200; border: 1px solid var(--gold); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; display: flex; gap: 16px; align-items: center; }
+  .celebrate strong { font-size: 20px; display: block; }
+  .celebrate img { width: 56px; height: 56px; animation: bloom .7s cubic-bezier(.2, .9, .3, 1.2); }
+  @keyframes bloom { from { transform: scale(.2) rotate(-25deg); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .celebrate img { animation: none; } }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+  @media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile .value { font-size: 19px; } .tile:last-child:nth-child(odd) { grid-column: span 2; } }
+  .tile { background: var(--surface); padding: 16px 20px; }
+  .tile .label { color: var(--muted); font-size: 13px; }
+  .tile .value { font-size: 23px; font-weight: 650; }
+  .tile .sub { color: var(--muted); font-size: 13px; }
+
+  form { display: grid; gap: 12px; }
+  label { font-size: 13px; font-weight: 600; display: grid; gap: 4px; }
+  input { font: 14px/1.4 Consolas, ui-monospace, monospace; color: var(--text); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; width: 100%; }
+  .row { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .row label { flex: 1 1 320px; }
+  ol { margin: 8px 0 14px; padding-left: 20px; }
+  li { margin: 3px 0; }
+  summary { cursor: pointer; font-size: 14px; font-weight: 600; margin: 8px 0; }
+  code { font: 13px Consolas, ui-monospace, monospace; background: var(--page); border-radius: 4px; padding: 1px 6px; }
+  .error { color: var(--bad); font-size: 14px; margin: 0; }
+
+  .head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); flex-wrap: wrap; align-items: center; }
+  .legend span { display: inline-flex; gap: 6px; align-items: center; }
+  .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 4px; }
+  .cell { display: grid; place-items: center; height: 26px; border-radius: 4px; background: var(--other); color: #fff; text-decoration: none; font-size: 14px; font-style: normal; line-height: 1; }
+  .cell.pool { background: var(--blue); }
+  .cell.mine { background: var(--gold); }
+  .cell:hover { filter: brightness(1.25); }
+  .legend .cell { width: 16px; height: 16px; font-size: 10px; }
+
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { padding: 5px 12px; background: none; border-color: transparent; color: var(--muted); }
+  .tabs button[aria-pressed=true] { background: var(--raised); color: var(--text); border-color: var(--line); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { text-align: left; font-weight: 600; font-size: 13px; color: var(--muted); padding: 6px 12px 6px 0; }
+  td { border-top: 1px solid var(--line); padding: 9px 12px 9px 0; white-space: nowrap; }
+  td.num, th.num { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+  .who { display: inline-flex; gap: 8px; align-items: center; }
+  .who .cell { width: 18px; height: 18px; font-size: 11px; flex: none; }
+  .head + .scroll, .note + .scroll { margin-top: 10px; }
+  .empty { color: var(--muted); margin: 8px 0 0; }
+  .more { margin-top: 12px; }
+
+  .columns { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  @media (min-width: 861px) {
+    .columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .columns .main { grid-column: 1 / -1; }
+  }
+  /* Wide screens: status beside the numbers, and three columns below. */
+  @media (min-width: 1500px) {
+    .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
+    .top .hero { display: flex; flex-direction: column; justify-content: center; }
+    .strip { grid-template-columns: repeat(50, minmax(0, 1fr)); }
+    .columns { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .9fr); }
+    .columns .main { grid-column: auto; }
+  }
+  .events { list-style: none; margin: 10px 0 0; padding: 0; }
+  .events li { border-top: 1px solid var(--line); padding: 9px 0; margin: 0; font-size: 14px; }
+  .events time { display: block; color: var(--muted); font-size: 13px; }
+
+  svg { display: block; width: 100%; height: 180px; touch-action: pan-y; }
+  svg text { fill: var(--muted); font-size: 12px; }
+  #tip { position: fixed; pointer-events: none; background: #1a325f; border: 1px solid #35568f; border-radius: 8px; padding: 8px 10px; font-size: 13px; z-index: 5; max-width: 260px; }
+  #tip b { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/logo.png" alt="Lotus">
+    <div>
+      <h1>Lotus mining monitor</h1>
+      <div class="live" id="live" role="status">Connecting…</div>
+    </div>
+    <div class="spacer"></div>
+    <button id="refresh" type="button"><span class="turn" aria-hidden="true">↻</span> <span id="refreshText">Refresh</span></button>
+    <button id="alerts" type="button">Turn on alerts</button>
+    <a class="button" href="/guide" target="_blank">Guide</a>
+    <button id="openSettings" type="button">Settings</button>
+  </header>
+
+  <div id="banner" class="celebrate" role="alert" hidden>
+    <img src="/logo.png" alt="">
+    <div><strong id="bannerTitle"></strong><span id="bannerText"></span></div>
+    <div class="spacer"></div>
+    <button id="bannerClose" type="button">Dismiss</button>
+  </div>
+
+  <section class="panel" id="setup" hidden>
+    <h2 id="setupTitle">Connect your worker</h2>
+    <div id="auto">
+      <p class="note">The wallet gives your miner a random name each time its page loads. This one-time setup lets the monitor pick the name up by itself.</p>
+      <ol>
+        <li>In Chrome, open <code>chrome://extensions</code> and turn on <b>Developer mode</b> at the top right.</li>
+        <li>Choose <b>Load unpacked</b> and pick the <code>chrome-extension</code> folder inside the monitor's folder.</li>
+        <li>Reload the wallet page and start mining. The monitor connects within a few seconds.</li>
+      </ol>
+    </div>
+    <p class="note" id="autoOn" hidden>Automatic connection is working. You don't need to paste anything after reloading the wallet.</p>
+    <details id="manual"><summary>Connect by hand instead</summary>
+    <ol id="setupSteps">
+      <li>In the wallet tab where you are mining, press <code>F12</code> and open <b>Network</b>.</li>
+      <li>Type <code>worker=</code> in the filter box. Requests appear within a few seconds.</li>
+      <li>Right-click one, choose <b>Copy</b>, then <b>Copy URL</b>, and paste it below.</li>
+    </ol>
+    </details>
+    <form id="form">
+      <label>Payout address<input id="address" autocomplete="off" spellcheck="false" placeholder="xpi1p…"></label>
+      <div class="row">
+        <label>Copied URL or worker name<input id="worker" autocomplete="off" spellcheck="false" placeholder="vase-1a2b3c4d"></label>
+        <button class="primary" type="submit">Save</button>
+        <button type="button" id="closeSettings">Close</button>
+      </div>
+      <p class="error" id="formError" role="alert" hidden></p>
+      <p class="note">This page only reads public pool and chain data. Never paste a recovery phrase or password here.</p>
+    </form>
+    <p class="note" id="telegramNote"></p>
+    <p class="note" id="backupNote"></p>
+    <details id="stopRow"><summary>Turn the monitor off</summary>
+      <p class="note">You only need this to shut it down completely. Your wallet keeps mining, but nothing is tracked until you open Lotus Monitor again.</p>
+      <button type="button" id="stop">Stop the monitor</button>
+    </details>
+  </section>
+
+  <div class="top">
+    <section class="panel hero" id="hero">
+    <p class="answer" id="answer">Loading your mining status…</p>
+    <p id="answerText"></p>
+  </section>
+    <div class="tiles" id="tiles"></div>
+  </div>
+
+  <section class="panel">
+    <div class="head">
+      <div><h2>Last 100 blocks</h2><p class="note">Newest first. Select a block to open it in the explorer.</p></div>
+      <div class="legend">
+        <span><i class="cell mine">★</i>Found by you</span>
+        <span><i class="cell pool">●</i>Found by your pool, reward shared</span>
+        <span><i class="cell"></i>Found by others, pays you nothing</span>
+      </div>
+    </div>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <div class="columns">
+    <div class="main">
+      <section class="panel">
+    <h2>Day by day</h2>
+    <p class="note">All your addresses together. Hours count only while this monitor was running.</p>
+    <div class="scroll" id="days"></div>
+  </section>
+      <section class="panel" id="chartPanel" hidden>
+    <h2>Your hash rate</h2>
+    <p class="note">The pool's estimate from your shares over the last 6 hours. It swings more than the number in the wallet.</p>
+    <svg id="chart" role="img" aria-label="Your hash rate over the last 6 hours"></svg>
+  </section>
+      <section class="panel">
+    <h2>Who finds the blocks</h2>
+    <p class="note" id="findersNote"></p>
+    <div class="scroll" id="finders"></div>
+  </section>
+    </div>
+    <div>
+      <section class="panel">
+      <div class="head">
+        <h2>Blocks</h2>
+        <div class="tabs" id="tabs">
+          <button type="button" data-f="pool" aria-pressed="true">Pool</button>
+          <button type="button" data-f="mine" aria-pressed="false">Found by you</button>
+          <button type="button" data-f="all" aria-pressed="false">All</button>
+        </div>
+      </div>
+            <div class="scroll" id="blocks"></div>
+    </section>
+      <section class="panel">
+    <h2>What a pool block pays</h2>
+    <p class="note">Miners in the pool work together and share every block, whoever finds it. Finding it yourself doesn't get you a bigger part.</p>
+    <div class="scroll" id="split"></div>
+  </section>
+    </div>
+    <div>
+      <section class="panel"><h2>Your payouts</h2><p class="note">All your addresses together, newest first.</p><div class="scroll" id="payouts"></div></section>
+      <section class="panel"><h2>Activity</h2><div id="events"></div></section>
+    </div>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+// Opened as a file, this page cannot reach the monitor. Go to the real address instead.
+if (location.protocol === 'file:') location.replace('http://localhost:4599/');
+const $ = id => document.getElementById(id);
+const EXPLORER = 'https://explorer.lotus.net/block/';
+let state = null, filter = 'pool', showAll = false, settingsOpen = false;
+
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in el && k !== 'list' ? el[k] = v : el.setAttribute(k, v);
+  el.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
+  return el;
+}
+const remember = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+
+// ---------- formatting ----------
+const xpi = atoms => Math.round(atoms / 1e6).toLocaleString('en-US') + ' XPI';
+function rate(v) {
+  if (v === null || v === undefined) return '—';
+  for (const [n, u] of [[1e12, 'TH/s'], [1e9, 'GH/s'], [1e6, 'MH/s'], [1e3, 'kH/s']]) if (v >= n) return (v / n).toFixed(2) + ' ' + u;
+  return Math.round(v) + ' H/s';
+}
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function span(sec) {
+  if (sec < 90) return plural(Math.max(1, Math.round(sec)), 'second');
+  if (sec < 5400) return plural(Math.round(sec / 60), 'minute');
+  if (sec < 129600) return plural(Math.round(sec / 3600), 'hour');
+  return plural(Math.round(sec / 86400), 'day');
+}
+const ago = t => { const s = (state.now - t) / 1000; return s < 10 ? 'just now' : span(s) + ' ago'; };
+const clock = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function finder(b) {
+  if (b.mine) return { cls: 'mine', mark: '★', text: 'You' };
+  if (!b.pool) return { cls: '', mark: '', text: b.payee ? `Outside miner ${b.payee.slice(0, 8)}` : 'Someone outside your pool' };
+  // The chain only holds the worker number the pool gave the finder. Nothing public links it to a wallet.
+  const wins = state.blocks.filter(x => x.pool && x.prefix === b.prefix).length;
+  return { cls: 'pool', mark: '●', text: `Worker #${b.prefix}${wins > 1 ? ` (${wins} blocks)` : ''}` };
+}
+
+// Redraw a section only when its content changed, so hover and focus survive refreshes.
+const drawn = {};
+function draw(id, key, build) {
+  const k = JSON.stringify(key);
+  if (drawn[id] === k) return;
+  drawn[id] = k;
+  $(id).replaceChildren(...[build()].flat());
+}
+
+// ---------- rendering ----------
+function render() {
+  const s = state, me = s.me, pool = s.pool;
+  const problem = s.errors.pool || s.errors.chain;
+  $('live').textContent = problem ? `Having trouble updating: ${problem}`
+    : s.ready ? `Live. Block ${s.height}, checked ${ago(Math.min(s.poolAt, s.chainAt))}` : 'Reading the chain. The first scan takes about 20 seconds.';
+
+  if (bannerKind === 'stopped' && !s.workerIdle || bannerKind === 'trouble' && !s.troubles.length) $('bannerClose').onclick();   // mining is back
+  renderAnswer(s, me);
+  // With the extension installed there is nothing to do by hand, so only show this when asked.
+  const needsSetup = !s.address && !s.autoConnect || !s.autoConnect && (!s.worker || s.workerIdle || s.workerUnknown);
+  $('auto').hidden = s.autoConnect;
+  $('autoOn').hidden = !s.autoConnect;
+  $('autoOn').textContent = s.extensionAt ? `Automatic connection is working. The Chrome extension last checked in ${ago(s.extensionAt)}.`
+    : 'Automatic connection is set up. Waiting for the Chrome extension to check in, which happens while you are mining.';
+  $('telegramNote').textContent = s.telegram.on ? `Telegram alerts are on.${s.telegram.error ? ' ' + s.telegram.error : ''}`
+    : 'Telegram alerts are off. To get alerts on your phone, open "2 - Connect Telegram" in the Lotus Monitor folder.';
+  $('backupNote').textContent = s.backup.error || (s.backup.at ? `History backed up ${ago(s.backup.at)}${s.backup.second ? `, with a copy in ${s.backup.secondFolder}` : ''}.` : '');
+  $('setup').hidden = !(needsSetup || settingsOpen);
+  $('closeSettings').hidden = needsSetup;
+  if (!s.worker || settingsOpen) $('setupTitle').textContent = settingsOpen && s.worker ? 'Settings' : 'Connect your worker';
+  else $('setupTitle').textContent = 'Reconnect your worker';
+  if (document.activeElement !== $('address') && !$('address').dataset.edited) $('address').value = s.address;
+
+  const day = s.days.find(d => d.day === s.today), hours = ms => (ms / 3600_000).toFixed(1) + ' hours';
+  const everywhere = s.earlier.length ? 'all addresses' : 'this address';
+  const tiles = [
+    ['Your hash rate', s.worker ? rate(me?.hashrate) : '—', s.worker ? (me?.hashrate && pool?.hashrate ? `${(me.hashrate / pool.hashrate * 100).toFixed(1)}% of the pool` : 'Pool estimate') : 'Connect your worker to see this'],
+    ['Accepted shares', me?.accepted?.toLocaleString('en-US') ?? '—', me?.rejected ? `${me.rejected} rejected` : 'This wallet session'],
+    ['Mined today', day?.mined != null ? hours(day.mined) : '—', `${xpi(day?.paidAtoms || 0)} paid today`],
+    [`Pending, ${s.total.pendingComplete ? everywhere : 'this address'}`, s.total.pendingAtoms !== null ? '≈ ' + xpi(s.total.pendingAtoms) : '—',
+      me ? (s.total.nextAtoms ? `≈ ${xpi(s.total.nextAtoms)} in the next pool block` : 'Not in the next pool block yet') : ''],
+    ['Total paid', s.ready ? xpi(s.total.paidAtoms) : '—', s.earlier.length ? `All addresses. ${xpi(me?.paidAtoms || 0)} to this one` : plural(s.total.payouts, 'payout')],
+    ['Spendable now', s.ready ? xpi(s.total.spendableAtoms) : '—', s.total.nextUnlock ? `${xpi(s.total.lockedAtoms)} locked, more in ${plural(s.total.nextUnlock, 'block')}` : 'Nothing locked'],
+    ['Pool hash rate', rate(pool?.hashrate), pool ? plural(pool.workers, 'active worker') : ''],
+    ['Pool finds a block', pool?.secondsPerBlock ? 'every ' + span(pool.secondsPerBlock) : '—', 'On average, at this speed'],
+    ['Pool luck', s.luck.expected >= 1 ? Math.round(s.luck.found / s.luck.expected * 100) + '%' : '—', `${plural(s.luck.found, 'block')} found, ${s.luck.expected.toFixed(1)} expected in ${span(s.luck.watched / 1000)}`],
+  ];
+  draw('tiles', tiles, () => tiles.map(([label, value, sub]) =>
+    h('div', { className: 'tile' }, h('div', { className: 'label' }, label), h('div', { className: 'value' }, value), h('div', { className: 'sub' }, sub))));
+
+  const rows = s.split && [
+    ['Whole block reward', s.split.total], ['Network’s own share (25%)', -s.split.network], [`Pool fee (${pool.feeBps / 100}% of the rest)`, -s.split.fee],
+    ['Shared by the pool’s miners', s.split.miners],
+  ];
+  draw('split', [rows, s.total.pendingAtoms], () => rows ? [h('table', {}, h('tbody', {}, rows.map(([label, v]) =>
+      h('tr', {}, h('td', {}, label), h('td', { className: 'num' }, (v < 0 ? '−' : '') + xpi(Math.abs(v))))))),
+    h('p', { className: 'empty' }, me && s.total.pendingAtoms !== null
+      ? `Your unpaid work so far is worth about ${xpi(s.total.pendingAtoms)}. It is paid once it reaches the front of the queue, because each pool block pays the oldest unpaid work first.`
+      : 'Your part depends on how much work you did, and the oldest unpaid work is paid first.')]
+    : h('p', { className: 'empty' }, 'Waiting for pool data.'));
+  draw('strip', s.blocks, () => s.blocks.map(b => {
+    const f = finder(b);
+    const el = h('a', { className: 'cell ' + f.cls, href: EXPLORER + b.height, target: '_blank', rel: 'noreferrer', 'aria-label': `Block ${b.height}, ${f.text}` }, f.mark);
+    const lines = () => [`Block ${b.height}`, f.text, clock(b.time), ...(b.paidAtoms ? [`Paid you ${xpi(b.paidAtoms)}`] : [])];
+    el.onmouseenter = el.onfocus = () => { const r = el.getBoundingClientRect(); tip(r.left + r.width / 2, r.top, lines()); };
+    el.onmouseleave = el.onblur = hideTip;
+    return el;
+  }));
+
+  renderBlocks(s);
+  const pct = v => v === null ? '—' : (v * 100).toFixed(1) + '%';
+  draw('days', s.days, () => h('table', {},
+    h('thead', {}, h('tr', {}, h('th', {}, 'Day'), ...['Mined', 'Average speed', 'Share of pool', 'Rejected', 'Paid to you'].map(t => h('th', { className: 'num' }, t)))),
+    h('tbody', {}, s.days.map(d => h('tr', {}, h('td', {}, d.day === s.today ? 'Today' : new Date(d.day + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' })),
+      ...[d.mined === null ? '—' : hours(d.mined), rate(d.hashrate), pct(d.share), pct(d.rejectRate), xpi(d.paidAtoms)].map(t => h('td', { className: 'num' }, t)))))));
+  renderFinders(s, me);
+  draw('payouts', [s.address, s.rewards, s.payouts.length, s.earlier], () => [s.rewards.length ? h('table', {},
+    h('thead', {}, h('tr', {}, h('th', {}, 'Block'), h('th', {}, 'Status'), h('th', { className: 'num' }, 'Amount'))),
+    h('tbody', {}, s.rewards.slice(0, 15).map(r => h('tr', {},
+      h('td', {}, h('a', { href: EXPLORER + r.height, target: '_blank', rel: 'noreferrer' }, String(r.height))),
+      h('td', {}, r.spent === r.count ? 'Spent' : r.blocksLeft ? `Unlocks in ${plural(r.blocksLeft, 'block')}` : r.spent ? 'Partly spent' : 'Spendable'),
+      h('td', { className: 'num' }, xpi(r.atoms))))))
+    : h('p', { className: 'empty' }, 'No payouts yet. The pool pays its oldest work first, so new miners wait a few pool blocks.'),
+    s.earlier.length && h('details', {}, h('summary', {}, 'Paid to each address'), h('table', {}, h('tbody', {},
+      [{ address: s.address, paidAtoms: me?.paidAtoms || 0, now: true }, ...s.earlier].map(e => h('tr', {},
+        h('td', { title: e.address }, shortAddress(e.address) + (e.now ? ' (current)' : '')), h('td', { className: 'num' }, xpi(e.paidAtoms)))))))].filter(Boolean));
+
+  draw('events', s.events, () => s.events.length
+    ? h('ul', { className: 'events' }, s.events.slice(0, 12).map(e => h('li', {}, h('time', {}, clock(e.at)), e.text)))
+    : h('p', { className: 'empty' }, 'New pool blocks, finds and payouts will be listed here.'));
+  renderChart(s);
+}
+
+const shortAddress = a => `${a.slice(0, 10)}…${a.slice(-6)}`;
+function renderAnswer(s, me) {
+  const found = me?.foundTotal || 0;
+  const latest = s.blocks.find(b => b.mine);
+  const fresh = latest && s.now - latest.time < 86_400_000;   // celebrate a find for a day
+  const day = s.days.find(d => d.day === s.today);
+  const money = [day?.paidAtoms ? `${xpi(day.paidAtoms)} paid today.` : 'Nothing paid yet today.',
+    s.total.nextAtoms && `About ${xpi(s.total.nextAtoms)} comes with the next pool block${s.pool?.secondsPerBlock ? `, and the pool finds one about every ${span(s.pool.secondsPerBlock)}` : ''}.`].filter(Boolean).join(' ');
+  let title, text;
+  $('hero').classList.toggle('win', !!fresh);
+  if (s.otherAddress && (s.workerIdle || s.workerUnknown || !s.worker)) {
+    title = 'Connecting to your new payout address';
+    text = `Your wallet now uses ${shortAddress(s.otherAddress)}. The monitor switches by itself after its first share and keeps your earlier history.`;
+  } else if (!s.address) { title = 'Add your payout address to start'; text = 'Copy it from the Mine page in your wallet.'; }
+  else if (!s.worker) {
+    title = 'Connect your worker to see if you found a block';
+    text = 'Pool blocks and payouts already show below. Your worker name is what tells us which blocks were yours.';
+  } else if (s.workerUnknown) {
+    title = 'No shares from this worker yet';
+    text = s.autoConnect ? 'Your miner is connected. Its first share usually arrives within a minute.'
+      : `The pool has no accepted shares for ${s.worker}. If you are already mining, the wallet page was probably reloaded and has a new name.`;
+  } else if (s.workerIdle) {
+    title = s.autoConnect ? 'Mining is stopped' : 'Your worker has gone quiet';
+    const last = s.lastShareAt ? `The last share arrived ${ago(s.lastShareAt)}. ` : 'No shares have arrived for a while. ';
+    text = last + (s.autoConnect ? 'Open your wallet and press Start mining. The monitor reconnects by itself.'
+      : 'If you are still mining, the wallet page was probably reloaded and has a new name.');
+  } else {
+    title = fresh ? `You found block ${latest.height}!` : me?.hashrate ? `Mining at ${rate(me.hashrate)}` : 'Mining';
+    text = money + (fresh ? ` Found ${ago(latest.time)}.` : '') + (found ? ` You have found ${plural(found, 'block')} so far.`
+      : me?.secondsPerBlock ? ` You haven’t found a block yourself yet. Expect one about every ${span(me.secondsPerBlock)} of mining.` : '');
+  }
+  if (s.ready && s.workerIdle) text += ' ' + money;
+  $('answer').textContent = title;
+  $('answerText').textContent = text;
+}
+
+function renderFinders(s, me) {
+  $('findersNote').textContent = `Over the last ${s.blocks.length} blocks. ${me?.number ? `You are worker #${me.number} right now. ` : ''}A miner gets a new number after reconnecting, and the pool can reuse numbers. For outside miners, the code is a fingerprint of the address that was paid, because the chain doesn't show the address itself.`;
+  const by = {};
+  for (const b of s.blocks) (by[b.mine ? 'You' : b.pool ? 'Worker #' + b.prefix : finder(b).text] ??= []).push(b);   // newest first
+  const list = Object.entries(by).sort((a, b) => b[1].length - a[1].length || b[1][0].height - a[1][0].height);
+  draw('finders', list.map(([name, b]) => [name, b.length, b[0].height, ago(b[0].time)]), () => list.length ? h('table', {},
+    h('thead', {}, h('tr', {}, h('th', {}, 'Found by'), h('th', {}, 'Where'), h('th', { className: 'num' }, 'Blocks'), h('th', { className: 'num' }, 'Part of all'), h('th', { className: 'num' }, 'Latest'))),
+    h('tbody', {}, list.map(([name, b]) => h('tr', {}, h('td', {}, name), h('td', {}, b[0].pool ? 'Your pool' : 'Outside'), h('td', { className: 'num' }, String(b.length)),
+      h('td', { className: 'num' }, Math.round(b.length / s.blocks.length * 100) + '%'),
+      h('td', { className: 'num' }, h('a', { href: EXPLORER + b[0].height, target: '_blank', rel: 'noreferrer' }, String(b[0].height)), ', ' + ago(b[0].time))))))
+    : h('p', { className: 'empty' }, 'None yet.'));
+}
+
+function renderBlocks(s) {
+  const list = s.blocks.filter(b => filter === 'all' || (filter === 'pool' ? b.pool : b.mine));
+  const shown = showAll ? list : list.slice(0, 12);
+  draw('blocks', [filter, showAll, shown.map(b => [b, ago(b.time), finder(b).text]), list.length], () => list.length ? [h('table', {},
+    h('thead', {}, h('tr', {}, h('th', {}, 'Block'), h('th', {}, 'Found'), h('th', {}, 'Found by'), h('th', { className: 'num' }, 'Paid to you'))),
+    h('tbody', {}, shown.map(b => {
+      const f = finder(b);
+      return h('tr', {},
+        h('td', {}, h('a', { href: EXPLORER + b.height, target: '_blank', rel: 'noreferrer' }, String(b.height))),
+        h('td', { title: clock(b.time) }, ago(b.time)),
+        h('td', {}, h('span', { className: 'who' }, h('i', { className: 'cell ' + f.cls }, f.mark), f.text)),
+        h('td', { className: 'num' }, b.paidAtoms ? xpi(b.paidAtoms) : '—'));
+    }))), list.length > 12 && h('button', { type: 'button', className: 'more', onclick: () => { showAll = !showAll; render(); } }, showAll ? 'Show fewer' : `Show all ${list.length}`)].filter(Boolean)
+    : h('p', { className: 'empty' }, filter === 'mine' ? 'None in the last 100 blocks.' : 'None yet.'));
+}
+
+function renderChart(s) {
+  const pts = s.samples.filter(p => p[1] !== null);
+  $('chartPanel').hidden = !s.worker || pts.length < 3;
+  if ($('chartPanel').hidden) return;
+  const svg = $('chart'), W = svg.clientWidth || 1000, H = 180, L = 74, R = 12, T = 10, B = 24;
+  const NS = 'http://www.w3.org/2000/svg';
+  const s$ = (t, a, text) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (text) e.textContent = text; return e; };
+  const t0 = pts[0][0], t1 = pts.at(-1)[0], peak = Math.max(...pts.map(p => p[1]), 1);
+  const mag = 10 ** Math.floor(Math.log10(peak / 2)), step = [1, 2, 5, 10].map(m => m * mag).find(m => peak / m <= 3) || mag * 10;
+  const top = Math.ceil(peak / step) * step;
+  const x = t => L + (t - t0) / (t1 - t0 || 1) * (W - L - R), y = v => T + (1 - v / top) * (H - T - B);
+  const nodes = [];
+  for (let v = 0; v <= top + 1; v += step) {
+    nodes.push(s$('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: '#1e3763' }));
+    nodes.push(s$('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, v ? rate(v).replace(/\.?0+ /, ' ') : '0'));
+  }
+  const hm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  nodes.push(s$('text', { x: L, y: H - 4 }, hm(t0)), s$('text', { x: W - R, y: H - 4, 'text-anchor': 'end' }, hm(t1)));
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('');
+  nodes.push(s$('path', { d: `${d}L${x(t1)} ${y(0)}L${x(t0)} ${y(0)}Z`, fill: '#338ced', opacity: .1 }));
+  nodes.push(s$('path', { d, fill: 'none', stroke: '#338ced', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  const dot = s$('circle', { r: 5, fill: '#338ced', stroke: '#0c1a33', 'stroke-width': 2, visibility: 'hidden' });
+  const cross = s$('line', { y1: T, y2: H - B, stroke: '#9db2d6', visibility: 'hidden' });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.replaceChildren(...nodes, cross, dot);
+  svg.onpointermove = e => {
+    const box = svg.getBoundingClientRect(), px = e.clientX - box.left;
+    const p = pts.reduce((a, b) => Math.abs(x(b[0]) - px) < Math.abs(x(a[0]) - px) ? b : a);
+    dot.setAttribute('cx', x(p[0])); dot.setAttribute('cy', y(p[1])); cross.setAttribute('x1', x(p[0])); cross.setAttribute('x2', x(p[0]));
+    dot.setAttribute('visibility', 'visible'); cross.setAttribute('visibility', 'visible');
+    tip(box.left + x(p[0]), box.top + y(p[1]), [rate(p[1]), hm(p[0])]);
+  };
+  svg.onpointerleave = () => { hideTip(); dot.setAttribute('visibility', 'hidden'); cross.setAttribute('visibility', 'hidden'); };
+}
+
+function tip(x, y, [head, ...rest]) {
+  const t = $('tip');
+  t.replaceChildren(h('b', {}, head), ...rest.map(r => h('div', {}, r)));
+  t.hidden = false;
+  const r = t.getBoundingClientRect();
+  t.style.left = Math.min(innerWidth - r.width - 8, Math.max(8, x - r.width / 2)) + 'px';
+  t.style.top = (y - r.height - 10 < 8 ? y + 34 : y - r.height - 10) + 'px';
+}
+const hideTip = () => { $('tip').hidden = true; };
+
+// ---------- alerts ----------
+let audio = null, bannerKind = null;
+const alertsOn = () => remember.get('alerts') === 'on';
+function chime(notes) {
+  if (!audio) return;
+  notes.forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .16;
+    o.frequency.value = f; o.connect(g).connect(audio.destination);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .5);
+    o.start(t); o.stop(t + .55);
+  });
+}
+function announce(kind, text) {
+  const title = { mine: 'You found a block!', paid: 'You got paid', pool: 'The pool found a block', address: 'Your payout address changed', stopped: 'Mining stopped', trouble: 'Pool trouble', poolok: 'The pool is back to normal' }[kind];
+  if (kind !== 'pool') {
+    $('bannerTitle').textContent = title;
+    $('bannerText').textContent = text;
+    $('banner').hidden = false;
+    document.title = (kind === 'stopped' || kind === 'trouble' ? '⚠ ' : '★ ') + title;
+    bannerKind = kind;
+  }
+  if (!alertsOn()) return;
+  chime(kind === 'mine' ? [523, 659, 784, 1047] : kind === 'paid' ? [659, 880] : kind === 'stopped' || kind === 'trouble' ? [659, 523, 392] : [523]);
+  if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body: text, icon: '/logo.png' });
+}
+function checkEvents() {
+  const seen = JSON.parse(remember.get('seenEvents') || 'null');
+  const keys = state.events.map(e => e.key);
+  if (seen) {
+    const rank = { pool: 0, address: 1, poolok: 1, paid: 2, trouble: 3, stopped: 4, mine: 5 };   // the most important one is shown last
+    state.events.filter(e => !seen.includes(e.key) && (e.kind !== 'stopped' || state.workerIdle) && (e.kind !== 'trouble' || state.troubles.length)).sort((a, b) => rank[a.kind] - rank[b.kind]).forEach(e => announce(e.kind, e.text));
+  }
+  remember.set('seenEvents', JSON.stringify(keys));
+}
+const labelAlerts = () => { $('alerts').textContent = alertsOn() ? 'Alerts are on' : 'Turn on alerts'; $('alerts').setAttribute('aria-pressed', alertsOn()); };
+$('alerts').onclick = async () => {
+  if (alertsOn()) remember.set('alerts', 'off');
+  else {
+    remember.set('alerts', 'on');
+    audio ??= new AudioContext();
+    chime([659, 880]);
+    if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+  }
+  labelAlerts();
+};
+// Browsers only allow sound after a click, so re-arm it on the first one after a reload.
+addEventListener('pointerdown', () => { if (alertsOn()) audio ??= new AudioContext(); });
+$('bannerClose').onclick = () => { $('banner').hidden = true; bannerKind = null; document.title = 'Lotus mining monitor'; };
+
+// ---------- controls ----------
+$('openSettings').onclick = () => { settingsOpen = !settingsOpen; render(); if (settingsOpen) $('worker').focus(); };
+$('closeSettings').onclick = () => { settingsOpen = false; render(); };
+// The page updates by itself every few seconds. This asks the pool and the chain right now.
+$('refresh').onclick = async () => {
+  const button = $('refresh');
+  if (button.getAttribute('aria-busy') === 'true') return;
+  button.setAttribute('aria-busy', 'true');
+  $('refreshText').textContent = 'Refreshing';
+  let result = 'Updated';
+  try {
+    const res = await fetch('/api/refresh', { method: 'POST' });
+    if (!res.ok) throw new Error();
+    state = await res.json();
+    if (state.errors.pool || state.errors.chain) result = 'Try again';
+    render();
+    checkEvents();
+  } catch { result = 'Try again'; await refresh(); }
+  button.setAttribute('aria-busy', 'false');
+  $('refreshText').textContent = result;
+  setTimeout(() => { if (button.getAttribute('aria-busy') !== 'true') $('refreshText').textContent = 'Refresh'; }, 2000);
+};
+$('stop').onclick = async () => {
+  if (!confirm('Stop the monitor? You will not get alerts until you start it again.')) return;
+  try { await fetch('/api/stop', { method: 'POST' }); } catch { /* already stopped */ }
+  setTimeout(refresh, 800);
+};
+$('address').oninput = () => { $('address').dataset.edited = '1'; };
+$('tabs').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  filter = b.dataset.f; showAll = false;
+  for (const t of $('tabs').children) t.setAttribute('aria-pressed', t === b);
+  render();
+};
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const fail = text => { $('formError').textContent = text; $('formError').hidden = false; };
+  $('formError').hidden = true;
+  if (!state) return fail('Not saved. The monitor is not running, so start it from the Lotus Monitor icon on your desktop.');
+  const body = {};
+  const address = $('address').value.trim(), worker = $('worker').value.trim();
+  if (address && address !== state.address) body.address = address;
+  if (worker) body.worker = worker;
+  if (!body.address && !body.worker) return fail('Paste the copied URL or your worker name first.');
+  try {
+    const res = await fetch('/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    state = data; settingsOpen = false; $('worker').value = ''; delete $('address').dataset.edited;
+    render();
+  } catch (err) { fail(err instanceof TypeError ? 'Not saved. The monitor is not running.' : err.message); }
+};
+addEventListener('resize', () => state && renderChart(state));
+
+async function refresh() {
+  try {
+    const res = await fetch('/api/state');
+    if (!res.ok) throw new Error();
+    state = await res.json();
+  } catch {
+    $('live').textContent = 'The monitor is not running.';
+    $('hero').classList.remove('win');
+    $('answer').textContent = 'The monitor is not running';
+    $('answerText').textContent = 'Double-click Lotus Monitor on your desktop. This page reconnects by itself. The numbers below are from the last update.';
+    return;
+  }
+  render();
+  checkEvents();
+}
+labelAlerts();
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotus Monitor guide</title>
+<link rel="icon" type="image/png" href="lotus-logo.png">
+<style>
+  :root { color-scheme: dark; --page: #071126; --surface: #0c1a33; --line: #1e3763; --text: #eef4ff; --muted: #9db2d6; --link: #84b9f3; --gold: #d28e05; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 64px; }
+  header { display: flex; gap: 14px; align-items: center; margin-bottom: 20px; }
+  header img { width: 52px; height: 52px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0; }
+  header p { margin: 2px 0 0; color: var(--muted); }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
+  h2 { font-size: 19px; margin: 0 0 8px; }
+  h3 { font-size: 16px; margin: 18px 0 2px; }
+  p { margin: 0 0 10px; }
+  section > :last-child { margin-bottom: 0; }
+  ol, ul { margin: 0 0 10px; padding-left: 24px; }
+  li { margin: 6px 0; }
+  a { color: var(--link); }
+  code { font: 14px Consolas, ui-monospace, monospace; background: var(--page); border-radius: 4px; padding: 2px 6px; overflow-wrap: anywhere; }
+  .muted { color: var(--muted); }
+  .daily { background: #123a7a; }
+  .key { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; color: #fff; font-size: 13px; margin-right: 8px; vertical-align: -4px; }
+  .legend { list-style: none; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="lotus-logo.png" alt="Lotus">
+    <div><h1>How to run Lotus Monitor</h1><p>Set it up once. After that, just open your wallet and mine.</p></div>
+  </header>
+
+  <section class="daily">
+    <h2>Every day</h2>
+    <ol>
+      <li>Open <a href="https://wallet.lotus.net/">wallet.lotus.net</a> in Chrome, unlock it and press <b>Start mining</b>.</li>
+      <li>Double-click <b>Lotus Monitor</b> on your desktop, or <b>1 - Open Lotus Monitor</b> in the monitor's folder, to see your mining.</li>
+    </ol>
+    <p>The numbers update by themselves every few seconds. Click <b>Refresh</b> to update them right away.</p>
+    <p>The order doesn't matter. The monitor connects to your miner by itself, usually within a minute.</p>
+  </section>
+
+  <section>
+    <h2>First time, step 1: install the monitor</h2>
+    <ol>
+      <li>Install <a href="https://nodejs.org/">Node.js</a> (the LTS version) if you don't have it.</li>
+      <li>Unzip Lotus Monitor into a folder you will keep, and open that folder.</li>
+      <li>Double-click <b>Install</b> (Windows may show it as <b>Install.cmd</b>). If Windows shows a warning, choose <b>More info</b>, then <b>Run anyway</b>.</li>
+      <li>The monitor opens in its own window, and a <b>Lotus Monitor</b> icon appears on your desktop.</li>
+    </ol>
+    <p>It also starts by itself when you sign in to Windows. It runs quietly in the background with no window to keep open, and restarts itself if something goes wrong.</p>
+    <p class="muted">Don't run it from inside the zip file, and don't move the folder afterwards without reading “Move the folder” below.</p>
+  </section>
+
+  <section>
+    <h2>First time, step 2: add the Chrome extension</h2>
+    <p>The wallet gives your miner a new random name each time its page loads. The extension passes that name to the monitor so you never have to type it.</p>
+    <ol>
+      <li>In Chrome, go to <code>chrome://extensions</code>.</li>
+      <li>Turn on <b>Developer mode</b> at the top right.</li>
+      <li>Click <b>Load unpacked</b> and choose the <code>chrome-extension</code> folder inside the monitor's folder.</li>
+      <li>Reload the wallet page and press <b>Start mining</b>.</li>
+    </ol>
+    <p>To check it, open <b>Settings</b> in the monitor. It should say “Automatic connection is working”.</p>
+  </section>
+
+  <section>
+    <h2>Turn on alerts</h2>
+    <p>Click <b>Turn on alerts</b> in the monitor and allow notifications. You should hear a short chime. You are then told when mining stops, when the pool has trouble, when you find a block, get paid, or your pool finds a block. Alerts need the Lotus Monitor page open, minimized is fine. Tracking continues even when the page is closed.</p>
+    <p><b>On your phone:</b> open <code>2 - Connect Telegram</code> in the Lotus Monitor folder and follow the steps. You also get a summary of your day at 9 PM. Telegram alerts work with the page closed, but this PC must be on and online. To turn them off, delete <code>telegram.json</code>. Never share that file.</p>
+  </section>
+
+  <section>
+    <h2>What the colors mean</h2>
+    <ul class="legend">
+      <li><span class="key" style="background:#d28e05">★</span><b>Found by you.</b> Your own miner found this block.</li>
+      <li><span class="key" style="background:#338ced">●</span><b>Found by your pool.</b> The reward is shared by the pool's miners.</li>
+      <li><span class="key" style="background:#2a4270"></span><b>Found by others.</b> Someone outside your pool. It pays you nothing.</li>
+    </ul>
+    <p>Finding a block yourself doesn't get you a bigger part. Your pay depends on the work you did, and the pool pays the oldest unpaid work first.</p>
+    <p>A payout can be spent about 100 blocks after it is mined.</p>
+  </section>
+
+  <section>
+    <h2>If something goes wrong</h2>
+    <h3>The page says the monitor is not running</h3>
+    <p>Double-click <b>Lotus Monitor</b> on your desktop. If it keeps happening, look in <code>monitor.log</code> in the monitor's folder.</p>
+    <h3>It says “Mining is stopped”</h3>
+    <p>Your miner has stopped sending work to the pool. Press <b>Start mining</b> in the wallet and it reconnects by itself.</p>
+    <h3>It doesn't connect to your miner</h3>
+    <p>Open <code>chrome://extensions</code> and check that <b>Lotus monitor auto-connect</b> is on, then reload the wallet page. You can also connect by hand: open <b>Settings</b> in the monitor and choose <b>Connect by hand instead</b>.</p>
+    <h3>Your payout address changed</h3>
+    <p>This happens when you mine with a different wallet. The monitor follows the new address by itself and keeps the history of the old one. Check that the address matches the one on your wallet's Mine page. Coins paid to the old address stay in the old wallet, so keep its recovery phrase safe.</p>
+    <h3>Port 4599 is in use</h3>
+    <p>Another program is using the monitor's address. Restart the PC and try again.</p>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul>
+      <li><b>Stop it:</b> open <b>Settings</b> in the monitor, open <b>Turn the monitor off</b> and click <b>Stop the monitor</b>. Your wallet keeps mining.</li>
+      <li><b>Move the folder:</b> run <b>Uninstall.cmd</b>, move it, then run <b>Install.cmd</b> again and load the extension from the new place.</li>
+      <li><b>Remove it:</b> run <b>Uninstall.cmd</b>, remove the extension in Chrome, then delete the folder.</li>
+      <li><b>Your history</b> is saved in <code>data.json</code>. Keep that file if you move to another PC. A copy is saved in the <code>backups</code> folder every day, and the last 14 days are kept. To also keep a copy on another drive, create a text file named <code>second-backup.txt</code> in the monitor's folder with the full path of the backup folder in it, then restart the monitor. If <code>data.json</code> gets damaged, the newest backup is restored by itself.</li>
+      <li><b>Stay safe:</b> the monitor only reads public pool and chain data. It never needs your recovery phrase or wallet password, so don't enter them here.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

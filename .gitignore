@@ -1,0 +1,11 @@
+# Private or created while running. Never share these.
+telegram.json
+data.json
+data.json.tmp
+data-damaged-*.json
+backups/
+second-backup.txt
+monitor.log
+monitor.log.old
+*.lnk
+*.pem
