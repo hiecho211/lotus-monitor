@@ -324,6 +324,8 @@ function render() {
 
   const day = s.days.find(d => d.day === s.today), hours = ms => (ms / 3600_000).toFixed(1) + ' hours';
   const everywhere = s.earlier.length ? 'all addresses' : 'this address';
+  const lastPool = s.blocks.find(b => b.pool);
+  const knowsNext = me && s.total.pendingAtoms !== null, someMissing = s.total.pendingComplete ? '' : ' This address only';
   const tiles = [
     ['Your hash rate', s.worker ? rate(me?.hashrate) : '—', s.worker ? (me?.hashrate && pool?.hashrate ? `${(me.hashrate / pool.hashrate * 100).toFixed(1)}% of the pool` : 'Pool estimate') : 'Connect your worker to see this'],
     ['Accepted shares', me?.accepted?.toLocaleString('en-US') ?? '—', me?.rejected ? `${me.rejected} rejected` : 'This wallet session'],
@@ -335,6 +337,10 @@ function render() {
     ['Pool hash rate', rate(pool?.hashrate), pool ? plural(pool.workers, 'active worker') : ''],
     ['Pool finds a block', pool?.secondsPerBlock ? 'every ' + span(pool.secondsPerBlock) : '—', 'On average, at this speed'],
     ['Pool luck', s.luck.expected >= 1 ? Math.round(s.luck.found / s.luck.expected * 100) + '%' : '—', `${plural(s.luck.found, 'block')} found, ${s.luck.expected.toFixed(1)} expected in ${span(s.luck.watched / 1000)}`],
+    // The pool pays the same whoever finds the block. Alone, the finder keeps all but the network's share.
+    ['If you find a block now', knowsNext ? '≈ ' + xpi(s.total.nextAtoms) : '—', `Your part. Same if anyone in the pool finds it.${someMissing}`],
+    ['Last pool block paid you', lastPool ? xpi(lastPool.paidAtoms) : '—', lastPool ? `Block ${lastPool.height}, found by ${lastPool.mine ? 'you' : 'another miner'}` : 'None yet'],
+    ['If you were mining solo', s.split ? '≈ ' + xpi(s.split.total - s.split.network) : '—', me?.secondsPerBlock ? `Not in a pool. About one per ${span(me.secondsPerBlock)} of mining` : 'Not in a pool. Only when you find one'],
   ];
   draw('tiles', tiles, () => tiles.map(([label, value, sub]) =>
     h('div', { className: 'tile' }, h('div', { className: 'label' }, label), h('div', { className: 'value' }, value), h('div', { className: 'sub' }, sub))));
@@ -342,6 +348,7 @@ function render() {
   const rows = s.split && [
     ['Whole block reward', s.split.total], ['Network’s own share (25%)', -s.split.network], [`Pool fee (${pool.feeBps / 100}% of the rest)`, -s.split.fee],
     ['Shared by the pool’s miners', s.split.miners],
+    ...(knowsNext ? [[`Your part of the next one (${(s.total.nextAtoms / s.split.miners * 100).toFixed(1)}%)`, s.total.nextAtoms]] : []),
   ];
   draw('split', [rows, s.total.pendingAtoms], () => rows ? [h('table', {}, h('tbody', {}, rows.map(([label, v]) =>
       h('tr', {}, h('td', {}, label), h('td', { className: 'num' }, (v < 0 ? '−' : '') + xpi(Math.abs(v))))))),

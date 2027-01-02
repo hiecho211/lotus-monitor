@@ -17,6 +17,7 @@ Issues are public, so hide your payout addresses in screenshots. Never post `dat
 - Whether you are mining, your speed and your part of the pool
 - Payouts for all the addresses you have mined to, and when they unlock
 - Pending pay, hours mined and XPI paid per day
+- What you would earn if the pool found a block now, what the last one paid you, and an estimate for mining solo
 - Who found the last 100 blocks, and the pool's luck
 - Alerts when mining stops, the pool has trouble, you get paid or you find a block, on the page and through your own Telegram bot if you want
 
