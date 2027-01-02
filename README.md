@@ -4,6 +4,10 @@
 
 Lotus Monitor answers all three on one screen. It is a free Windows dashboard for people who mine Lotus (XPI) with the [Vase wallet](https://wallet.lotus.net/) in the Lotus pool, and it can message you on Telegram when your mining stops or you get paid.
 
+![Lotus Monitor showing a found block, hash rate, payouts, pool luck and the last 100 blocks](docs/screenshot.png)
+
+*Example numbers, not real earnings. Yours depend on your speed, your hours and the pool.*
+
 This is an unofficial community tool. It is not made or endorsed by the Lotus team.
 
 ## Testers wanted 🪷
